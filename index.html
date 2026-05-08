@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meeting Notes Summarizer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 1000px;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 1em;
+            opacity: 0.95;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0;
+            min-height: 500px;
+        }
+
+        @media (max-width: 768px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .section {
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .section:first-child {
+            border-right: 1px solid #e0e0e0;
+        }
+
+        @media (max-width: 768px) {
+            .section:first-child {
+                border-right: none;
+                border-bottom: 1px solid #e0e0e0;
+            }
+        }
+
+        .section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            font-weight: 600;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-size: 1em;
+            resize: vertical;
+            min-height: 250px;
+            transition: border-color 0.3s ease;
+            flex: 1;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .input-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            flex: 1;
+            min-width: 130px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+            border: 1px solid #ddd;
+        }
+
+        .btn-secondary:hover {
+            background: #e8e8e8;
+        }
+
+        .btn-email {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            margin-top: 15px;
+        }
+
+        .btn-email:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(245, 87, 108, 0.3);
+        }
+
+        .output-section {
+            display: flex;
+            flex-direction: column;
+        }
+
+        #summary {
+            background: #f9f9f9;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            min-height: 250px;
+            color: #333;
+            line-height: 1.6;
+            flex: 1;
+            overflow-y: auto;
+            word-wrap: break-word;
+        }
+
+        .summary-empty {
+            color: #999;
+            font-style: italic;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .stats {
+            display: flex;
+            gap: 15px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .stat-box {
+            flex: 1;
+            min-width: 100px;
+            background: #f0f4ff;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.85em;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            color: #667eea;
+            font-size: 1.5em;
+            font-weight: 700;
+        }
+
+        .email-section {
+            display: none;
+            margin-top: 20px;
+            padding: 15px;
+            background: #f0f4ff;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .email-section.show {
+            display: block;
+        }
+
+        .email-input {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .email-input input {
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 1em;
+            transition: border-color 0.3s ease;
+        }
+
+        .email-input input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .footer {
+            background: #f9f9f9;
+            padding: 20px 30px;
+            text-align: center;
+            color: #666;
+            font-size: 0.9em;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .success-message {
+            display: none;
+            padding: 12px 15px;
+            background: #d4edda;
+            color: #155724;
+            border-radius: 6px;
+            margin-top: 10px;
+            border-left: 4px solid #28a745;
+        }
+
+        .success-message.show {
+            display: block;
+        }
+
+        .character-count {
+            color: #999;
+            font-size: 0.85em;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📝 Meeting Notes Summarizer</h1>
+            <p>Transform your meeting notes into concise, professional summaries</p>
+        </div>
+
+        <div class="content">
+            <!-- Input Section -->
+            <div class="section">
+                <h2>Your Notes</h2>
+                <div class="input-group">
+                    <textarea id="notesInput" placeholder="Paste or type your meeting notes here...&#10;&#10;Example:&#10;- Discussed Q2 marketing strategy&#10;- Budget approved for new campaign&#10;- Team members assigned to different projects&#10;- Next meeting scheduled for May 15th"></textarea>
+                    <div class="character-count">
+                        <span id="charCount">0</span> characters
+                    </div>
+                </div>
+                <div class="input-controls">
+                    <button class="btn-primary" onclick="summarizeNotes()">✨ Summarize</button>
+                    <button class="btn-secondary" onclick="clearNotes()">Clear</button>
+                </div>
+            </div>
+
+            <!-- Output Section -->
+            <div class="section output-section">
+                <h2>Summary</h2>
+                <div id="summary" class="summary-empty">
+                    Your summary will appear here...
+                </div>
+
+                <div class="stats">
+                    <div class="stat-box">
+                        <div class="stat-label">Original Words</div>
+                        <div class="stat-value" id="originalWords">0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Summary Words</div>
+                        <div class="stat-value" id="summaryWords">0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Compression</div>
+                        <div class="stat-value" id="compression">0%</div>
+                    </div>
+                </div>
+
+                <div class="email-section" id="emailSection">
+                    <h3 style="margin-bottom: 10px; color: #333;">Send Summary via Email</h3>
+                    <div class="email-input">
+                        <input type="email" id="emailRecipient" placeholder="recipient@example.com">
+                        <input type="text" id="emailSubject" placeholder="Email subject" value="Meeting Summary">
+                        <button class="btn-email" onclick="sendEmail()">📧 Send Email</button>
+                    </div>
+                </div>
+                <div class="success-message" id="successMessage">
+                    ✓ Email app opened successfully!
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>© 2026 Meeting Notes Summarizer | Save time, stay organized</p>
+        </div>
+    </div>
+
+    <script>
+        const notesInput = document.getElementById('notesInput');
+        const summaryDiv = document.getElementById('summary');
+        const emailSection = document.getElementById('emailSection');
+        const successMessage = document.getElementById('successMessage');
+        const charCount = document.getElementById('charCount');
+
+        // Update character count
+        notesInput.addEventListener('input', function() {
+            charCount.textContent = this.value.length;
+        });
+
+        function clearNotes() {
+            notesInput.value = '';
+            summaryDiv.innerHTML = 'Your summary will appear here...';
+            summaryDiv.classList.add('summary-empty');
+            emailSection.classList.remove('show');
+            successMessage.classList.remove('show');
+            charCount.textContent = '0';
+            resetStats();
+        }
+
+        function summarizeNotes() {
+            const notes = notesInput.value.trim();
+
+            if (!notes) {
+                alert('Please enter some notes to summarize.');
+                return;
+            }
+
+            const summary = generateSummary(notes);
+            displaySummary(summary, notes);
+        }
+
+        function generateSummary(text) {
+            // Split into sentences
+            const sentences = text.match(/[^.!?]+[.!?]+/g) || [];
+            
+            if (sentences.length === 0) {
+                return text;
+            }
+
+            // Score sentences based on keywords and position
+            const scoredSentences = sentences.map((sentence, index) => {
+                let score = 0;
+
+                // Keywords that indicate importance
+                const keywords = [
+                    'important', 'urgent', 'critical', 'decision', 'approved',
+                    'scheduled', 'assigned', 'deadline', 'goal', 'objective',
+                    'action', 'deliverable', 'milestone', 'completed', 'finished',
+                    'budget', 'resource', 'team', 'project', 'strategy', 'plan'
+                ];
+
+                const lowerSentence = sentence.toLowerCase();
+                keywords.forEach(keyword => {
+                    if (lowerSentence.includes(keyword)) {
+                        score += 3;
+                    }
+                });
+
+                // Boost first and last sentences
+                if (index === 0 || index === sentences.length - 1) {
+                    score += 2;
+                }
+
+                // Length preference (not too short, not too long)
+                const words = sentence.trim().split(/\s+/).length;
+                if (words >= 8 && words <= 20) {
+                    score += 1;
+                }
+
+                return {
+                    text: sentence.trim(),
+                    score: score,
+                    index: index
+                };
+            });
+
+            // Select top sentences (approximately 40-50% of original)
+            const summaryLength = Math.max(2, Math.ceil(scoredSentences.length * 0.45));
+            const topSentences = scoredSentences
+                .sort((a, b) => b.score - a.score)
+                .slice(0, summaryLength)
+                .sort((a, b) => a.index - b.index);
+
+            // Format the summary
+            let summary = topSentences.map(s => s.text).join(' ');
+            
+            // Clean up extra spaces
+            summary = summary.replace(/\s+/g, ' ').trim();
+
+            return summary;
+        }
+
+        function displaySummary(summary, originalText) {
+            summaryDiv.innerHTML = summary;
+            summaryDiv.classList.remove('summary-empty');
+            emailSection.classList.add('show');
+
+            // Calculate stats
+            const originalWords = originalText.trim().split(/\s+/).length;
+            const summaryWords = summary.trim().split(/\s+/).length;
+            const compression = Math.round((1 - summaryWords / originalWords) * 100);
+
+            document.getElementById('originalWords').textContent = originalWords;
+            document.getElementById('summaryWords').textContent = summaryWords;
+            document.getElementById('compression').textContent = compression + '%';
+        }
+
+        function resetStats() {
+            document.getElementById('originalWords').textContent = '0';
+            document.getElementById('summaryWords').textContent = '0';
+            document.getElementById('compression').textContent = '0%';
+        }
+
+        function sendEmail() {
+            const recipient = document.getElementById('emailRecipient').value.trim();
+            const subject = document.getElementById('emailSubject').value.trim();
+            const summary = summaryDiv.textContent;
+
+            if (!recipient) {
+                alert('Please enter a recipient email address.');
+                return;
+            }
+
+            if (!isValidEmail(recipient)) {
+                alert('Please enter a valid email address.');
+                return;
+            }
+
+            // Create email body with formatting
+            const emailBody = `Meeting Summary\n\n${summary}\n\n---\nGenerated by Meeting Notes Summarizer`;
+
+            // Create mailto link
+            const mailtoLink = `mailto:${encodeURIComponent(recipient)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(emailBody)}`;
+
+            // Open email client
+            window.location.href = mailtoLink;
+
+            // Show success message
+            successMessage.classList.add('show');
+            setTimeout(() => {
+                successMessage.classList.remove('show');
+            }, 3000);
+        }
+
+        function isValidEmail(email) {
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            return emailRegex.test(email);
+        }
+
+        // Allow Enter key with Shift to submit (optional enhancement)
+        notesInput.addEventListener('keydown', function(event) {
+            if (event.key === 'Enter' && event.ctrlKey) {
+                summarizeNotes();
+            }
+        });
+    </script>
+</body>
+</html>
